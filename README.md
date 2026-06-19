@@ -4,7 +4,7 @@ Completely local, static browser trainers for FFXIV ultimate **UMAD** mechanics 
 build, no dependencies, no network. Each tool is a self-contained HTML page; just open it
 in any browser. The tools cross-link through an in-page nav.
 
-**[▶ Play it](https://daspien27.github.io/umad-vibe-sim-tools/)**
+**[▶ Play it](https://AlexandreMagi.github.io/umad-vibe-sim-tools/)**
 
 ## P1 Arrows (`index.html`)
 
@@ -72,6 +72,7 @@ Keeping pages flat means every existing URL (`/`, `/limitcut.html`, …) stays v
 ## Credits
 
 Created by **Daspien**, with the assistance of Claude.
+Modified by AlexandreMagi, for personal uses.
 
 ## License
 
