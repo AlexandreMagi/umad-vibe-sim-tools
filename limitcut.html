@@ -160,6 +160,8 @@
     <span class="lockgroup"><span class="lbl">Lock&nbsp;Dash&nbsp;as&nbsp;Relative</span>
       <button id="toggleLock" class="ghost seg" title="Lock Dash as Relative North">N</button>
       <button id="toggleLockS" class="ghost seg" title="Lock Dash as Relative South">S</button></span>
+    <button id="toggleInvertOpposite" class="ghost">Invert opposite direction</button>
+    <button id="toggleHideOriginArrow" class="ghost">Hide origin arrow</button>
     <button id="toggleWaymarks" class="ghost">Hide waymarks</button>
     <button id="toggleLegend" class="ghost">Cheat sheet</button>
     <button id="toggleAbout" class="ghost">About</button>
@@ -215,6 +217,8 @@
   var relLock  = null;   // null | "N" | "S" — pins Rel N to true North or South (exclusive)
   var viewRot  = 0;      // board rotation (deg) the Rel-N lock applies to reorient the arena
   var waymarksHidden = false;
+  var invertOpposite = false;
+  var hideOriginArrow = false;
 
   function el(tag, attrs) {
     var n = document.createElementNS(SVGNS, tag);
@@ -338,12 +342,15 @@
     g.appendChild(lineArrowHead(b, dir, "dash-head"));
     // curved rotation arcs outside the rim: one by the origin, one at the far end
     var cw = scenario.rotation === "CW";
-    var a1 = cw ? o + 60 : o - 60;
-    g.appendChild(el("path", { class: "dash-arc", d: arcPath((cw ? o : a1) + viewRot, (cw ? a1 : o) + viewRot, R_ARC, true) }));
-    g.appendChild(arrowHead(a1 + viewRot, R_ARC, cw, "dash-head"));
-    var a2 = cw ? opp + 60 : opp - 60;
-    g.appendChild(el("path", { class: "dash-arc", d: arcPath((cw ? opp : a2) + viewRot, (cw ? a2 : opp) + viewRot, R_ARC, true) }));
-    g.appendChild(arrowHead(a2 + viewRot, R_ARC, cw, "dash-head"));
+    if (!hideOriginArrow) {
+      var a1 = cw ? o + 60 : o - 60;
+      g.appendChild(el("path", { class: "dash-arc", d: arcPath((cw ? o : a1) + viewRot, (cw ? a1 : o) + viewRot, R_ARC, true) }));
+      g.appendChild(arrowHead(a1 + viewRot, R_ARC, cw, "dash-head"));
+    }
+    var a2 = invertOpposite ? (cw ? opp - 60 : opp + 60) : (cw ? opp + 60 : opp - 60);
+    var oppCw = invertOpposite ? !cw : cw;
+    g.appendChild(el("path", { class: "dash-arc", d: arcPath((oppCw ? opp : a2) + viewRot, (oppCw ? a2 : opp) + viewRot, R_ARC, true) }));
+    g.appendChild(arrowHead(a2 + viewRot, R_ARC, oppCw, "dash-head"));
     // keep the label fully outside the rim, near the dash start, nudged slightly to
     // the side (away from the near arc) so the dashed line doesn't run through it
     var labelAngle = cw ? (o - 6) : (o + 6);
@@ -524,6 +531,19 @@
     waysBtn.classList.toggle("on", waymarksHidden);
     waysBtn.textContent = waymarksHidden ? "Show waymarks" : "Hide waymarks";
     document.getElementById("g-way").setAttribute("display", waymarksHidden ? "none" : "inline");
+  });
+  var invertBtn = document.getElementById("toggleInvertOpposite");
+  invertBtn.addEventListener("click", function () {
+    invertOpposite = !invertOpposite;
+    invertBtn.classList.toggle("on", invertOpposite);
+    drawDash();
+  });
+  var hideOriginBtn = document.getElementById("toggleHideOriginArrow");
+  hideOriginBtn.addEventListener("click", function () {
+    hideOriginArrow = !hideOriginArrow;
+    hideOriginBtn.classList.toggle("on", hideOriginArrow);
+    hideOriginBtn.textContent = hideOriginArrow ? "Show origin arrow" : "Hide origin arrow";
+    drawDash();
   });
   document.getElementById("toggleLegend").addEventListener("click", function () {
     legendEl.hidden = !legendEl.hidden;
