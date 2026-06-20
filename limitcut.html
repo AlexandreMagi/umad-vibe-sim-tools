@@ -46,14 +46,19 @@
   .toolnav a.active { color: #06070d; background: var(--cyan); border-color: var(--cyan); }
 
   /* ---- assignment (your pip) ---- */
-  #assign {
-    display: flex; gap: 14px; align-items: center; justify-content: center;
+  #assign-container {
+    display: flex; gap: 28px; align-items: center; justify-content: center;
     min-height: 84px; margin: 8px 0 4px;
+  }
+  #assign {
+    display: flex; align-items: center; justify-content: center;
   }
   .assignWrap { display: flex; flex-direction: column; align-items: center; gap: 7px; }
   .assignWrap .lbl {
     font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
   }
+  #callout-section { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+  #callout-section .lbl { font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
   /* Limit Cut head marker: counting-egg dice pips (blue = odd, red = even) */
   .lcmark { line-height: 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
 
@@ -105,6 +110,12 @@
   .lockgroup .lbl { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; color: var(--muted); }
   .lockgroup .seg { padding: 10px 15px; min-width: 40px; }
 
+  /* ---- callout mode section ---- */
+  #callout-btn-container { display: flex; justify-content: center; margin: 12px 0 4px; }
+  #callout-display { font-size: 1.4rem; font-weight: 700; letter-spacing: 0.04em; color: var(--cyan); min-height: 28px; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button:disabled:hover { filter: none; }
+
   /* ---- legend ---- */
   #legend {
     margin-top: 18px; background: var(--panel); border: 1px solid var(--edge);
@@ -149,7 +160,17 @@
     <a href="limitcut.html" class="active">P3 Limit Cut</a>
   </nav>
 
-  <div id="assign"></div>
+  <div id="callout-btn-container">
+    <button id="toggleCallout" class="ghost" title="Hide dash info and show only the callout">Callout Mode</button>
+  </div>
+
+  <div id="assign-container">
+    <div id="assign"></div>
+    <div id="callout-section" style="display: none;">
+      <div class="lbl">Callout</div>
+      <div id="callout-display"></div>
+    </div>
+  </div>
 
   <svg id="arena" width="500" height="500" viewBox="-250 -250 500 500" aria-label="Limit Cut arena"></svg>
 
@@ -219,6 +240,7 @@
   var waymarksHidden = false;
   var invertOpposite = false;
   var hideOriginArrow = false;
+  var calloutMode = false;
 
   function el(tag, attrs) {
     var n = document.createElementNS(SVGNS, tag);
@@ -330,6 +352,7 @@
 
   function drawDash() {
     clearGroup("g-dash");
+    if (calloutMode) return;  // Hide all dash elements when in callout mode
     var g = document.getElementById("g-dash");
     var o = scenario.origin.angle;
     var opp = (o + 180) % 360;
@@ -435,6 +458,24 @@
     assignEl.appendChild(wrap);
   }
 
+  function updateCallout() {
+    var calloutSection = document.getElementById("callout-section");
+    var calloutDisplay = document.getElementById("callout-display");
+    if (!calloutMode || !scenario) {
+      calloutDisplay.textContent = "";
+      calloutSection.style.display = "none";
+      return;
+    }
+    // Find the opposite waymark and opposite rotation
+    var oppositeAngle = (scenario.origin.angle + 180) % 360;
+    var oppositeRotation = scenario.rotation === "CW" ? "CCW" : "CW";
+    // Find the waymark at the opposite angle
+    var waymark = LC.WAYMARKS.find(function(w) { return w.angle === oppositeAngle; });
+    var markerName = waymark ? waymark.mark : "";
+    calloutDisplay.textContent = markerName + " - " + oppositeRotation;
+    calloutSection.style.display = "flex";
+  }
+
   // Deal a fresh random puzzle (new rng). Only Try again / page load call this.
   function newRound() {
     baseDeal = LC.deal();
@@ -456,6 +497,7 @@
     drawSpots();      // rebuilds spotEls fresh (also clears any reveal labels)
     renderAssign();
     drawDash();
+    updateCallout();
     startTime = performance.now();
   }
 
@@ -513,8 +555,29 @@
            ". #" + scenario.number + " is " + scenario.number + " spot(s) " + count + " of Rel N.";
   }
 
+  function toggleCalloutMode() {
+    calloutMode = !calloutMode;
+    var calloutBtn = document.getElementById("toggleCallout");
+    var originBtn = document.getElementById("toggleHideOriginArrow");
+    var invertBtn = document.getElementById("toggleInvertOpposite");
+    var waysBtn = document.getElementById("toggleWaymarks");
+    calloutBtn.classList.toggle("on", calloutMode);
+    originBtn.disabled = calloutMode;
+    invertBtn.disabled = calloutMode;
+    waysBtn.disabled = calloutMode;
+    if (calloutMode) {
+      waymarksHidden = false;
+      waysBtn.classList.remove("on");
+      waysBtn.textContent = "Hide waymarks";
+      document.getElementById("g-way").setAttribute("display", "inline");
+    }
+    drawDash();
+    updateCallout();
+  }
+
   // ---- controls ----
   nextBtn.addEventListener("click", newRound);
+  document.getElementById("toggleCallout").addEventListener("click", toggleCalloutMode);
   var lockBtnN = document.getElementById("toggleLock");
   var lockBtnS = document.getElementById("toggleLockS");
   function setRelLock(mode) {
